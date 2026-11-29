@@ -205,7 +205,7 @@ table.t tr.cur td{background:var(--gl);font-weight:800}
 @keyframes pop{from{transform:scale(.4) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes up{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-.inst{display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#2F6B3A,#3FA34D);color:#fff;border-radius:22px;padding:14px;margin:12px 0;box-shadow:0 8px 20px rgba(47,107,58,.25)}
+.inst{text-align:left;display:flex;gap:12px;align-items:center;background:linear-gradient(135deg,#2F6B3A,#3FA34D);color:#fff;border-radius:22px;padding:14px;margin:12px 0;box-shadow:0 8px 20px rgba(47,107,58,.25)}
 .inst img{width:52px;height:52px;border-radius:14px;flex:none;background:#fff}
 .inst b{font-size:15px}.inst p{margin:2px 0 0;font-size:13px;opacity:.9}
 .inst .btn{padding:10px 14px;font-size:14px;box-shadow:0 3px 0 #D69B12}
@@ -241,7 +241,7 @@ const CONFIG = {
   emergency: '999',
   // Pautan video panduan. Gantikan dengan pautan video KKM/JKN sendiri. Jika kosong, butang membuka carian YouTube.
   videos: { walk:'', cycle:'', seatmarch:'', water:'', sitstand:'', wallpush:'', calf:'', kneeext:'', curl:'', bridge:'', onelegs:'', tandem:'', calfstr:'', hamstr:'' },
-  version: '1.6.0'
+  version: '1.7.0'
 };
 
 /* ---------- STATE ---------- */
@@ -614,6 +614,7 @@ function renderWizard(){
       <p class="mut">${L('App ini membina pelan aktiviti fizikal khusus untuk anda: apa yang perlu dibuat, cara bermula, bila dan berapa banyak ditambah, serta sasaran 3 dan 6 bulan.','This app builds a physical activity plan for you: what to do, how to start, when and how much to increase, and your 3- and 6-month targets.')}</p>
       <div class="opt" style="margin:14px 0"><button class="${S.lang==='bm'?'on':''}" onclick="S.lang='bm';save();renderWizard()">Bahasa Melayu</button><button class="${S.lang==='en'?'on':''}" onclick="S.lang='en';save();renderWizard()">English</button></div>
       <div class="act info" style="text-align:left"><p>${L('<b>Penting:</b> App ini alat bantu dan tidak menggantikan nasihat doktor. Semua data disimpan dalam telefon anda sahaja.','<b>Important:</b> This app is a support tool and does not replace medical advice. All data stays on your phone only.')}</p></div>
+      ${installCard(true)}
       <button class="btn blk" onclick="wzNext()">${L('Mula','Start')}</button></div>`;
   } else if (s===1){
     h = `<div class="card">${dots}<h2>${L('Maklumat asas','Basic information')}</h2>
@@ -684,6 +685,25 @@ function wzFinish(){
   if (!editing || WZ.restart){ p.w0 = p.weight; S.weights = S.weights.filter(w=>w.date!==today()); S.weights.push({date:today(), kg:p.weight, waist:p.waist}); }
   save(); WZ = {step:0,p:{}}; TAB = 'home'; render();
   toast(L('Pelan anda telah dijana','Your plan has been generated'));
+  if (!S.pin) staffSetup();
+}
+/* ---------- Langkah akhir pendaftaran: untuk staf klinik ---------- */
+function staffSetup(){
+  sheet(`<h2>🩺 ${L('Untuk staf klinik','For clinic staff')}</h2>
+   <p class="mut" style="margin-top:-4px">${L('Langkah akhir pendaftaran. Tetapkan PIN klinik supaya hanya staf boleh mengubah sasaran pesakit.','Final registration step. Set the clinic PIN so only staff can change the patient\'s targets.')}</p>
+   <label class="f">${L('Nama klinik','Clinic name')}</label><input type="text" id="sf_kk" placeholder="${L('cth. KK Bandar Alor Setar','e.g. KK Bandar Alor Setar')}" value="${esc(S.clinicName||'')}">
+   <label class="f">${L('PIN klinik (4–6 digit)','Clinic PIN (4–6 digits)')}</label><input type="password" inputmode="numeric" id="pin1" placeholder="PIN">
+   <input type="password" inputmode="numeric" id="pin2" placeholder="${L('Ulang PIN','Repeat PIN')}" style="margin-top:8px">
+   <div class="tip"><span class="e">🔒</span><div>${L('Guna PIN yang sama untuk semua pesakit di klinik anda. Jangan kongsi dengan pesakit.','Use the same PIN for all patients at your clinic. Do not share it with patients.')}</div></div>
+   <button class="btn blk" onclick="staffSave()">${L('Simpan & semak sasaran','Save & review targets')}</button>
+   <button class="btn soft blk" style="margin-top:10px" onclick="closeSheet()">${L('Langkau — pesakit daftar sendiri','Skip — patient self-registering')}</button>`);
+}
+async function staffSave(){
+  const kk = $('#sf_kk').value.trim(), a = $('#pin1').value, b = $('#pin2').value;
+  if (!kk) return toast(L('Sila isi nama klinik','Please enter the clinic name'));
+  if (!/^\d{4,6}$/.test(a)) return toast(L('PIN mesti 4–6 digit','PIN must be 4–6 digits'));
+  if (a !== b) return toast(L('PIN tidak sama','PINs do not match'));
+  S.clinicName = kk; S.pin = await hash(a); save(); clinicForm();
 }
 function editProfile(restart){ WZ = {step:1, p:Object.assign({}, S.profile), restart:!!restart}; S._bak = S.profile; S.profile = null; render(); }
 function wzCancel(){ S.profile = S._bak; delete S._bak; WZ = {step:0,p:{}}; save(); render(); }
@@ -815,7 +835,7 @@ function vPlan(){
 function printRx(){
   const {W, now, P} = weeks(), rx = rxFor(W[now].level), p = S.profile, menu = menuFor();
   $('#print').innerHTML = `<h1>${L('Slip Preskripsi Aktiviti Fizikal','Physical Activity Prescription Slip')}</h1>
-   <div>${L('Unit NCD, Jabatan Kesihatan Negeri Kedah','NCD Unit, Kedah State Health Department')} · ${fdate(today())}</div>
+   <div>${S.clinicName?esc(S.clinicName)+' · ':''}${L('Unit NCD, Jabatan Kesihatan Negeri Kedah','NCD Unit, Kedah State Health Department')} · ${fdate(today())}</div>
    <table><tr><td>${L('Nama','Name')}: <b>${esc(p.name)}</b></td><td>${L('Umur','Age')}: ${p.age}</td><td>BMI: ${P.A.bmi.toFixed(1)}</td></tr></table>
    <table><tr><th></th><th class="n">${L('Kekerapan','Frequency')}</th><th class="n">${L('Intensiti','Intensity')}</th><th class="n">${L('Masa','Time')}</th><th>${L('Jenis','Type')}</th></tr>
    <tr><td>${L('Aerobik','Aerobic')}</td><td class="n">${rx.days}/${L('minggu','week')}</td><td class="n">${rx.int.t} (RPE ${rx.int.rpe})</td><td class="n">${rx.perSess} ${L('min/sesi','min/session')}</td><td>${menu.aero.map(actName).join(', ')}</td></tr>
@@ -1302,14 +1322,14 @@ function vSet(){
     <div class="grid2" style="margin-top:14px"><button class="btn soft" onclick="editProfile(false)">✏️ ${L('Kemas kini profil','Update profile')}</button><button class="btn soft" onclick="if(confirm('${L('Mula pelan baharu dari minggu 1? Rekod lama kekal.','Start a new plan from week 1? Old records are kept.')}'))editProfile(true)">🔄 ${L('Pelan baharu','New plan')}</button></div></div>
    ${installCard(true)}
    <div class="card"><h2>🩺 ${L('Mod Klinik (MO / DE)','Clinic Mode (MO / DE)')}</h2><p class="mut" style="margin-top:-4px">${L('Untuk doktor atau Diabetes Educator menyemak dan mengubah suai preskripsi.','For doctors or Diabetes Educators to review and adjust the prescription.')}</p>
-    ${c?`<div class="act info"><p>${L('Diubah suai oleh','Adjusted by')} <b>${esc(c.by||'—')}</b> · ${fdate(c.date)}</p></div>`:''}<button class="btn blk" onclick="clinicOpen()">${L('Buka Mod Klinik','Open Clinic Mode')}</button></div>
+    ${S.clinicName?`<p style="margin:0 0 8px;font-weight:700">🏥 ${esc(S.clinicName)}</p>`:''}${c?`<div class="act info"><p>${L('Diubah suai oleh','Adjusted by')} <b>${esc(c.by||'—')}</b> · ${fdate(c.date)}</p></div>`:''}<button class="btn blk" onclick="clinicOpen()">${L('Buka Mod Klinik','Open Clinic Mode')}</button></div>
    <div class="card"><h2>💾 ${L('Sandaran data','Data backup')}</h2><p class="mut" style="margin-top:-4px">${L('Data hanya ada dalam telefon ini. Simpan sandaran secara berkala supaya tidak hilang jika tukar telefon.','Data exists only on this phone. Save a backup regularly so it is not lost if you change phones.')}${S.lastBackup?' '+L('Sandaran terakhir','Last backup')+': '+fdate(S.lastBackup)+'.':''}</p>
     <div class="grid2"><button class="btn soft" onclick="exportData()">⬇️ ${L('Simpan','Save')}</button><button class="btn soft" onclick="importData()">⬆️ ${L('Pulihkan','Restore')}</button></div>
     <button class="btn ter blk" style="margin-top:12px" onclick="resetAll()">🗑️ ${L('Padam semua data','Delete all data')}</button></div>
    <div class="card"><h2>${L('Tentang','About')}</h2><p class="mut" style="text-align:justify;margin:0">${L('JomGerak dibangunkan oleh Unit NCD, Jabatan Kesihatan Negeri Kedah untuk menyokong pesakit yang mengalami masalah obesiti menjalankan aktiviti fizikal secara lebih bersistematik, terancang dan selamat. Setiap pelan disesuaikan dengan profil kesihatan pesakit, ditingkatkan secara berperingkat, dan boleh disemak serta diubah suai oleh doktor atau Diabetes Educator melalui Mod Klinik. App ini ialah alat bantu dan tidak menggantikan penilaian serta nasihat pegawai perubatan.','JomGerak was developed by the NCD Unit, Kedah State Health Department, to support patients living with obesity to be physically active in a more systematic, planned and safe way. Each plan is tailored to the patient\'s health profile, increased step by step, and can be reviewed and adjusted by a doctor or Diabetes Educator through Clinic Mode. This app is a support tool and does not replace clinical assessment and advice.')}</p><p class="mut">v${CONFIG.version}</p></div></main>`;
 }
 function clinicOpen(){
-  if (!S.pin){ sheet(`<h2>${L('Tetapkan PIN klinik','Set clinic PIN')}</h2><p class="mut">${L('PIN 4–6 digit untuk MO/DE sahaja. Jangan kongsi dengan pesakit.','4–6 digit PIN for MO/DE only. Do not share with the patient.')}</p><input type="password" inputmode="numeric" id="pin1" placeholder="PIN"><input type="password" inputmode="numeric" id="pin2" placeholder="${L('Ulang PIN','Repeat PIN')}" style="margin-top:8px"><button class="btn blk" style="margin-top:14px" onclick="setPin()">${L('Simpan PIN','Save PIN')}</button>`); return; }
+  if (!S.pin) return staffSetup();
   sheet(`<h2>${L('Masukkan PIN klinik','Enter clinic PIN')}</h2><input type="password" inputmode="numeric" id="pin" placeholder="PIN"><button class="btn blk" style="margin-top:14px" onclick="checkPin()">${L('Masuk','Enter')}</button>`);
 }
 async function hash(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mygerak:'+s)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
@@ -1317,7 +1337,7 @@ async function setPin(){ const a=$('#pin1').value, b=$('#pin2').value; if(!/^\d{
 async function checkPin(){ if (await hash($('#pin').value) === S.pin) clinicForm(); else toast(L('PIN salah','Wrong PIN')); }
 function clinicForm(){
   const c = S.clinic || {}, P = params(), A = P.A, p = S.profile;
-  sheet(`<h2>🩺 ${L('Mod Klinik','Clinic Mode')}</h2><div class="mut">${esc(p.name)} · ${p.age} ${L('thn','y')} · BMI ${A.bmi.toFixed(1)}${p.hba1c?' · HbA1c '+p.hba1c+'%':''}</div>
+  sheet(`<h2>🩺 ${L('Mod Klinik','Clinic Mode')}</h2>${S.clinicName?`<div style="font-weight:700">🏥 ${esc(S.clinicName)}</div>`:''}<div class="mut">${esc(p.name)} · ${p.age} ${L('thn','y')} · BMI ${A.bmi.toFixed(1)}${p.hba1c?' · HbA1c '+p.hba1c+'%':''}</div>
    <div style="margin:6px 0">${A.cats.map(x=>`<span class="pill ${x.c}">${x.t}</span>`).join('')}</div>
    ${A.red.length?`<div class="act bad"><div class="h">${L('Tanda bahaya dilaporkan','Red flags reported')}</div><p>${A.red.join(' · ')}</p></div>
      <label class="chk"><input type="checkbox" id="c_clr" ${c.cleared?'checked':''}><div><b>${L('Disahkan selamat untuk meningkatkan aktiviti','Cleared to progress activity')}</b><div class="mut">${L('Selepas penilaian klinikal','After clinical assessment')}</div></div></label>`:''}
