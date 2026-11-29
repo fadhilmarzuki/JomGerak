@@ -150,6 +150,12 @@ table.t tr.cur td{background:var(--gl);font-weight:800}
 .camfs .frame{position:relative;height:100%;max-width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:18px;background:#000}
 .camfs video,.camfs .frame img{width:100%;height:100%;object-fit:cover;display:block}
 .camfs .mirror{transform:scaleX(-1)}
+.camfs .guide circle,.camfs .guide path{transition:stroke .2s}
+.camfs .guide.ok circle,.camfs .guide.ok path:not(.ln){stroke:#4ADE80;stroke-dasharray:none;stroke-width:5;opacity:1}
+.camfs .guide.ok text{fill:#4ADE80}
+.camfs .auto{height:44px;border-radius:22px;border:0;padding:0 14px;font-weight:800;font-size:13px;background:rgba(255,255,255,.15);color:#fff;cursor:pointer}
+.camfs .auto.on{background:#3FA34D}
+.camfs .cd.go{color:#4ADE80}
 .camfs .guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .camfs .cd{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;text-shadow:0 4px 20px rgba(0,0,0,.6);pointer-events:none}
 .camfs .hint{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.55);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;text-align:center}
@@ -214,7 +220,7 @@ const CONFIG = {
   emergency: '999',
   // Pautan video panduan. Gantikan dengan pautan video KKM/JKN sendiri. Jika kosong, butang membuka carian YouTube.
   videos: { walk:'', cycle:'', seatmarch:'', water:'', sitstand:'', wallpush:'', calf:'', kneeext:'', curl:'', bridge:'', onelegs:'', tandem:'', calfstr:'', hamstr:'' },
-  version: '1.3.0'
+  version: '1.4.0'
 };
 
 /* ---------- STATE ---------- */
@@ -908,7 +914,7 @@ async function delSet(set){ if(!confirm(L('Padam set foto ini (depan & sisi)?','
 /* ---------- KAMERA DALAM APP ---------- */
 let CAM = null;
 function photoStart(bm, en, set, only){
-  CAM = {label:bm, labelEn:en, set: set || ('s'+Date.now()), views: only ? [only] : ['front','side'], idx:0, facing: CAM?.facing || 'environment', timer: CAM?.timer ?? 10, stream:null, shot:null};
+  CAM = {label:bm, labelEn:en, set: set || ('s'+Date.now()), views: only ? [only] : ['front','side'], idx:0, facing: CAM?.facing || 'environment', timer: CAM?.timer ?? 10, auto: CAM?.auto ?? true, stream:null, shot:null};
   sheet(`<h2>📷 ${L('Foto','Photos')} ${esc(L(bm,en))}</h2><p class="mut" style="margin-top:-4px">${CAM.views.length===2?L('2 foto: depan, kemudian sisi.','2 photos: front, then side.'):L('Foto','Photo')+' '+L(...VIEWN[only]).toLowerCase()}</p>
    <div style="display:flex;gap:10px;margin:10px 0"><div style="flex:1;border-radius:16px;overflow:hidden;background:#2E2A1F">${guideSVG('front')}</div><div style="flex:1;border-radius:16px;overflow:hidden;background:#2E2A1F">${guideSVG('side')}</div></div>
    <div class="tip" style="display:block"><b>${L('Tip foto yang baik','Tips for good photos')}</b><ul style="margin:6px 0 0;padding-left:18px">
@@ -924,7 +930,7 @@ function guideSVG(v){
   const body = v==='front'
     ? `<circle cx="150" cy="70" r="30" ${c}/><path d="M118 112 Q150 100 182 112 L196 128 L204 230 M104 128 L96 230 M104 128 L118 112 M182 112 L196 128 M120 120 L122 236 L126 372 M180 120 L178 236 L174 372 M122 236 L178 236 M150 240 L148 372" ${c}/>`
     : `<circle cx="152" cy="70" r="30" ${c}/><path d="M146 102 L142 116 Q126 140 130 186 Q132 226 136 240 L134 372 M150 116 Q178 140 172 196 Q168 230 160 244 L162 372 M150 130 L150 232" ${c}/>`;
-  return `<svg class="guide" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:auto;aspect-ratio:3/4"><path d="M30 30 H270 M30 378 H270" stroke="#FFC94D" stroke-width="2" opacity=".7"/>${body}<text x="150" y="395" font-size="14" font-weight="800" fill="#FFC94D" text-anchor="middle" font-family="Montserrat,sans-serif">${L(...VIEWN[v]).toUpperCase()}</text></svg>`;
+  return `<svg class="guide" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:auto;aspect-ratio:3/4"><path class="ln" d="M30 30 H270 M30 378 H270" stroke="#FFC94D" stroke-width="2" opacity=".7"/>${body}<text x="150" y="395" font-size="14" font-weight="800" fill="#FFC94D" text-anchor="middle" font-family="Montserrat,sans-serif">${L(...VIEWN[v]).toUpperCase()}</text></svg>`;
 }
 async function openCam(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast(L('Kamera dalam app tidak disokong — guna kamera telefon','In-app camera not supported — using phone camera')); return pickFile(); }
@@ -941,16 +947,88 @@ function camUI(){
      <div class="ctl"><button class="btn soft" onclick="CAM.shot=null;camUI()">↺ ${L('Ambil semula','Retake')}</button><button class="btn sun" onclick="usePhoto(CAM.shot)">✓ ${L('Guna foto ini','Use this photo')}</button></div>`;
     return;
   }
-  o.innerHTML = `<div class="bar"><b>${L('Foto','Photo')} ${L(...VIEWN[v]).toUpperCase()} ${n>1?`(${CAM.idx+1}/${n})`:''}</b><button class="rb" onclick="closeCam()">✕</button></div>
+  o.innerHTML = `<div class="bar"><b>${L('Foto','Photo')} ${L(...VIEWN[v]).toUpperCase()} ${n>1?`(${CAM.idx+1}/${n})`:''}</b><div style="display:flex;gap:8px"><button class="auto ${CAM.auto?'on':''}" onclick="toggleAuto()">AUTO ${CAM.auto?'✓':'✕'}</button><button class="rb" onclick="closeCam()">✕</button></div></div>
    <div class="cv"><div class="frame"><video id="camv" playsinline autoplay muted class="${CAM.facing==='user'?'mirror':''}"></video>${guideSVG(v).replace('style="display:block;width:100%;height:auto;aspect-ratio:3/4"','')}<div class="cd" id="camcd"></div>
-    <div class="hint">${v==='front'?L('Hadap kamera, tangan di sisi. Muatkan badan dalam garis panduan.','Face the camera, arms at sides. Fit your body in the guide.'):L('Pusing ke kanan 90°, tangan di sisi. Muatkan badan dalam garis panduan.','Turn 90° right, arms at sides. Fit your body in the guide.')}</div></div></div>
+    <div class="hint" id="camhint">${CAM.auto && CAM.autoMsg ? CAM.autoMsg : v==='front'?L('Hadap kamera, tangan di sisi. Muatkan badan dalam garis panduan.','Face the camera, arms at sides. Fit your body in the guide.'):L('Pusing ke kanan 90°, tangan di sisi. Muatkan badan dalam garis panduan.','Turn 90° right, arms at sides. Fit your body in the guide.')}</div></div></div>
    <div class="ctl"><button class="rb" onclick="flipCam()" aria-label="flip">🔄</button><button class="shut" id="camshut" onclick="shutter()" aria-label="${L('Ambil','Capture')}"></button><button class="rb" onclick="CAM.timer = CAM.timer===10?3:CAM.timer===3?0:10; this.textContent = CAM.timer? '⏱'+CAM.timer : '⏱0'">⏱${CAM.timer}</button></div>`;
   const vid = $('#camv'); vid.srcObject = CAM.stream; vid.play().catch(()=>{});
+  CAM.okSince = null; if (CAM.auto) startAuto();
 }
 async function flipCam(){ CAM.facing = CAM.facing==='user' ? 'environment' : 'user'; stopStream(); try { CAM.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:CAM.facing, width:{ideal:1440}, height:{ideal:1920}}, audio:false}); camUI(); } catch(e){ toast(L('Gagal menukar kamera','Could not switch camera')); } }
+/* ---------- PENGESANAN BADAN (auto-tangkap) ----------
+   MediaPipe Pose Landmarker (lite) dimuat turun sekali bila kamera dibuka; perlukan internet kali pertama. */
+let POSE = null, POSE_LOADING = null;
+function loadPose(){
+  if (POSE) return Promise.resolve(POSE);
+  if (POSE_LOADING) return POSE_LOADING;
+  POSE_LOADING = (async()=>{
+    let m = null, base = '';
+    for (const b of ['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14','https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision']){
+      try { m = await import(b + '/vision_bundle.mjs'); base = b; break; } catch(e){}
+    }
+    if (!m) throw new Error('mediapipe');
+    const fs = await m.FilesetResolver.forVisionTasks(base + '/wasm');
+    const opt = d => ({ baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task', delegate:d }, runningMode:'VIDEO', numPoses:1 });
+    try { POSE = await m.PoseLandmarker.createFromOptions(fs, opt('GPU')); } catch(e){ POSE = await m.PoseLandmarker.createFromOptions(fs, opt('CPU')); }
+    return POSE;
+  })().catch(e=>{ POSE_LOADING = null; throw e; });
+  return POSE_LOADING;
+}
+function camHint(t){ CAM.autoMsg = t; const h = $('#camhint'); if (h) h.textContent = t; }
+function toggleAuto(){ CAM.auto = !CAM.auto; if (!CAM.auto){ cancelAnimationFrame(CAM.raf); CAM.raf = null; if (CAM.cdAuto) cancelCd(); setGuideOk(false); CAM.autoMsg = ''; } camUI(); }
+function startAuto(){
+  if (POSE){ if (!CAM.raf) autoLoop(); return; }
+  camHint(L('Memuatkan pengesan badan…','Loading body detector…'));
+  loadPose().then(()=>{ if (CAM && CAM.stream && CAM.auto && !CAM.shot){ camHint(L('Berdiri dalam garis panduan — gambar diambil automatik.','Stand inside the guide — the photo is taken automatically.')); autoLoop(); } })
+   .catch(()=>{ if (CAM){ CAM.auto = false; CAM.autoMsg = ''; camUI(); toast(L('Auto tidak tersedia (perlu internet). Tekan butang kuning untuk ambil gambar.','Auto unavailable (needs internet). Tap the yellow button to capture.')); } });
+}
+function autoLoop(){
+  if (!CAM || !CAM.stream || CAM.shot || !CAM.auto || !POSE) { if (CAM) CAM.raf = null; return; }
+  CAM.raf = requestAnimationFrame(autoLoop);
+  const now = performance.now(); if (now - (CAM.lastDet||0) < 150) return; CAM.lastDet = now;
+  const v = $('#camv'); if (!v || v.readyState < 2 || !v.videoWidth) return;
+  let r; try { r = POSE.detectForVideo(v, now); } catch(e){ return; }
+  onPose(checkPose(r && r.landmarks && r.landmarks[0], v.videoWidth, v.videoHeight, CAM.views[CAM.idx]));
+}
+/* Semak sama ada badan berada dalam garis panduan (koordinat bingkai 3:4 yang dipaparkan) */
+function checkPose(lm, vw, vh, view){
+  if (!lm || lm.length < 29) return {ok:false, msg:L('Badan tidak dikesan — berdiri di hadapan kamera.','No body detected — stand in front of the camera.')};
+  const tr = 3/4; let fx = x=>x, fy = y=>y;
+  if (vw/vh > tr){ const fw = (vh*tr)/vw, x0 = (1-fw)/2; fx = x => (x-x0)/fw; } else { const fh = (vw/tr)/vh, y0 = (1-fh)/2; fy = y => (y-y0)/fh; }
+  const P = i => ({x: fx(lm[i].x), y: fy(lm[i].y), v: lm[i].visibility ?? 1});
+  const nose = P(0), ls = P(11), rs = P(12), lh = P(23), rh = P(24), la = P(27), ra = P(28);
+  const key = [nose, ls, rs, lh, rh, la, ra];
+  const ankY = Math.max(la.y, ra.y), hipX = (lh.x + rh.x)/2, shW = Math.abs(ls.x - rs.x);
+  if (ankY > 1.0 || Math.min(la.v, ra.v) < 0.4) return {ok:false, msg:L('Kaki tidak kelihatan — undur ke belakang sedikit.','Feet not visible — step back a little.')};
+  if (nose.y < 0.04) return {ok:false, msg:L('Kepala terpotong — undur ke belakang.','Head is cut off — step back.')};
+  if (key.some(p=>p.x < 0.04 || p.x > 0.96)) return {ok:false, msg:L('Bergerak ke tengah bingkai.','Move to the centre of the frame.')};
+  if (hipX < 0.38) return {ok:false, msg:L('Ke kanan sedikit.','Move a little to the right.')};
+  if (hipX > 0.62) return {ok:false, msg:L('Ke kiri sedikit.','Move a little to the left.')};
+  if (ankY - nose.y < 0.62) return {ok:false, msg:L('Terlalu jauh — dekat sedikit ke kamera.','Too far — come a little closer.')};
+  if (ankY < 0.8) return {ok:false, msg:L('Turunkan telefon atau undur sedikit supaya kaki di garis bawah.','Lower the phone or step back so your feet reach the bottom line.')};
+  if (view === 'front' && shW < 0.12) return {ok:false, msg:L('Hadap terus ke kamera.','Face the camera directly.')};
+  if (view === 'side' && shW > 0.10) return {ok:false, msg:L('Pusing ke sisi (90°).','Turn sideways (90°).')};
+  return {ok:true, msg:L('Bagus! Kekal begitu…','Great! Hold still…')};
+}
+function setGuideOk(ok){ const g = document.querySelector('.camfs .guide'); if (g) g.classList.toggle('ok', ok); }
+function cancelCd(){ clearInterval(CAM.cd); CAM.cd = null; CAM.cdAuto = false; const cd = $('#camcd'); if (cd){ cd.textContent = ''; cd.classList.remove('go'); } const sh = $('#camshut'); if (sh) sh.style.opacity = 1; }
+function onPose(res){
+  CAM.okNow = res.ok; setGuideOk(res.ok); camHint(res.msg);
+  if (!res.ok){ CAM.okSince = null; if (CAM.cd && CAM.cdAuto) cancelCd(); return; }
+  CAM.okSince ??= performance.now();
+  if (!CAM.cd && performance.now() - CAM.okSince > 500){
+    let t = 3; const cd = $('#camcd'); CAM.cdAuto = true; cd.classList.add('go'); cd.textContent = t; try { navigator.vibrate && navigator.vibrate(80); } catch(e){}
+    CAM.cd = setInterval(()=>{
+      if (!CAM.okNow){ cancelCd(); return; }
+      t--; try { navigator.vibrate && navigator.vibrate(80); } catch(e){}
+      if (t <= 0){ clearInterval(CAM.cd); CAM.cd = null; CAM.cdAuto = false; cd.textContent = ''; cd.classList.remove('go'); snap(); if (CAM && CAM.shot) usePhoto(CAM.shot); } else cd.textContent = t;
+    }, 1000);
+  }
+}
 function stopStream(){ try { CAM && CAM.stream && CAM.stream.getTracks().forEach(t=>t.stop()); } catch(e){} }
-function closeCam(){ if (CAM && CAM.cd) clearInterval(CAM.cd); stopStream(); const o=$('#camfs'); if (o) o.remove(); if (CAM) CAM.stream = null; loadPhotos(); }
+function closeCam(){ if (CAM){ cancelAnimationFrame(CAM.raf); CAM.raf = null; } if (CAM && CAM.cd) clearInterval(CAM.cd); stopStream(); const o=$('#camfs'); if (o) o.remove(); if (CAM) CAM.stream = null; loadPhotos(); }
 function shutter(){
+  if (CAM.cd && CAM.cdAuto) cancelCd();
   if (CAM.cd) return;
   let t = CAM.timer; const cd = $('#camcd');
   if (!t) return snap();
@@ -959,6 +1037,7 @@ function shutter(){
     if (t <= 0){ clearInterval(CAM.cd); CAM.cd = null; cd.textContent=''; snap(); } else cd.textContent = t; }, 1000);
 }
 function snap(){
+  if (CAM.raf){ cancelAnimationFrame(CAM.raf); CAM.raf = null; }
   const v = $('#camv'); if (!v || !v.videoWidth) return toast(L('Kamera belum sedia','Camera not ready'));
   const vw = v.videoWidth, vh = v.videoHeight, tr = 3/4; let sw = vw, sh = vh;
   if (vw/vh > tr) sw = vh*tr; else sh = vw/tr;
@@ -972,7 +1051,7 @@ async function usePhoto(data){
   try { await DB.put({id:'p'+Date.now()+v, set:CAM.set, view:v, date:today(), label:CAM.label, labelEn:CAM.labelEn, data}); }
   catch(e){ return toast(L('Gagal menyimpan foto','Failed to save photo')); }
   CAM.shot = null; CAM.idx++;
-  if (CAM.idx < CAM.views.length){ toast(L('Foto depan disimpan. Sekarang pusing ke sisi.','Front photo saved. Now turn sideways.')); if ($('#camfs')) camUI(); else sheet(`<h2>✓ ${L('Foto depan disimpan','Front photo saved')}</h2><p class="mut">${L('Sekarang ambil foto dari sisi (pusing ke kanan 90°).','Now take the side photo (turn 90° right).')}</p><div style="width:50%;margin:0 auto;border-radius:16px;overflow:hidden;background:#2E2A1F">${guideSVG('side')}</div><button class="btn blk" style="margin-top:14px" onclick="pickFile()">📷 ${L('Ambil foto sisi','Take side photo')}</button>`); }
+  if (CAM.idx < CAM.views.length){ toast(L('Foto depan disimpan. Sekarang pusing ke sisi.','Front photo saved. Now turn sideways.')); if ($('#camfs')){ CAM.autoMsg = ''; camUI(); } else sheet(`<h2>✓ ${L('Foto depan disimpan','Front photo saved')}</h2><p class="mut">${L('Sekarang ambil foto dari sisi (pusing ke kanan 90°).','Now take the side photo (turn 90° right).')}</p><div style="width:50%;margin:0 auto;border-radius:16px;overflow:hidden;background:#2E2A1F">${guideSVG('side')}</div><button class="btn blk" style="margin-top:14px" onclick="pickFile()">📷 ${L('Ambil foto sisi','Take side photo')}</button>`); }
   else { toast(L('Foto disimpan ✓','Photos saved ✓')); closeCam(); closeSheet(); }
 }
 function pickFile(){
@@ -994,12 +1073,15 @@ function postFields(pre={}){
   return `<label class="f">${L('Rasa usaha (ujian bercakap)','Effort (talk test)')}</label><div class="opt" id="rpe">${rp.map(([v,t])=>`<button type="button" data-v="${v}" class="${(pre.rpe||5)==v?'on':''}" onclick="document.querySelectorAll('#rpe button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${t}</button>`).join('')}</div>
    ${hy?`<div class="grid2"><div><label class="f">${L('Glukosa sebelum','Glucose before')}</label><input type="number" step="0.1" id="g_glu1" inputmode="decimal" value="${pre.glu1??''}" placeholder="mmol/L"></div><div><label class="f">${L('Glukosa selepas','Glucose after')}</label><input type="number" step="0.1" id="g_glu2" inputmode="decimal" placeholder="mmol/L"></div></div>`:''}
    <label class="f">${L('Ada simptom?','Any symptoms?')}</label>
-   <label class="chk"><input type="checkbox" id="sy_chest"><div>${L('Sakit/sesak dada, berdebar luar biasa','Chest pain/tightness, unusual palpitations')}</div></label>
-   <label class="chk"><input type="checkbox" id="sy_dizzy"><div>${L('Pening / hampir pitam','Dizzy / nearly fainted')}</div></label>
-   ${hy?`<label class="chk"><input type="checkbox" id="sy_hypo"><div>${L('Tanda hipoglisemia (menggeletar, berpeluh, lapar, keliru)','Hypoglycaemia signs (shaky, sweaty, hungry, confused)')}</div></label>`:''}
-   <label class="chk"><input type="checkbox" id="sy_pain"><div>${L('Sakit sendi/otot berpanjangan','Persistent joint/muscle pain')}</div></label>
+   <label class="chk" style="border-color:#B9DDA1;background:var(--gl)"><input type="checkbox" id="sy_none" checked onchange="symNone(this)"><div><b>${L('Tiada sebarang simptom','No symptoms')}</b></div></label>
+   <label class="chk"><input type="checkbox" id="sy_chest" class="sy" onchange="symOther()"><div>${L('Sakit/sesak dada, berdebar luar biasa','Chest pain/tightness, unusual palpitations')}</div></label>
+   <label class="chk"><input type="checkbox" id="sy_dizzy" class="sy" onchange="symOther()"><div>${L('Pening / hampir pitam','Dizzy / nearly fainted')}</div></label>
+   ${hy?`<label class="chk"><input type="checkbox" id="sy_hypo" class="sy" onchange="symOther()"><div>${L('Tanda hipoglisemia (menggeletar, berpeluh, lapar, keliru)','Hypoglycaemia signs (shaky, sweaty, hungry, confused)')}</div></label>`:''}
+   <label class="chk"><input type="checkbox" id="sy_pain" class="sy" onchange="symOther()"><div>${L('Sakit sendi/otot berpanjangan','Persistent joint/muscle pain')}</div></label>
    <label class="f">${L('Catatan','Notes')}</label><textarea id="g_note"></textarea>`;
 }
+function symNone(el){ if (el.checked) document.querySelectorAll('input.sy').forEach(c=>c.checked=false); else if (![...document.querySelectorAll('input.sy')].some(c=>c.checked)) el.checked = true; }
+function symOther(){ const any = [...document.querySelectorAll('input.sy')].some(c=>c.checked), n = $('#sy_none'); if (n) n.checked = !any; }
 function readPost(){
   const v=id=>{const e=$('#'+id);return e?e.value:'';}, c=id=>{const e=$('#'+id);return !!(e&&e.checked);};
   const on = document.querySelector('#rpe button.on');
