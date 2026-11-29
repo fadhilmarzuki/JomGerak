@@ -8,6 +8,8 @@ PWA preskripsi aktiviti fizikal untuk pesakit diabetes di bawah inisiatif Treat-
 - Mod Klinik (PIN) untuk MO/DE
 - BM / English; semua data disimpan dalam telefon pengguna
 
+Reka bentuk: Konsep D "Sawah Bertenaga" (v1.1).
+
 Konfigurasi (logo, pautan video) di bahagian `CONFIG` dalam `index.html`. Letak `logo-jkn.png` dalam folder ini untuk logo di header.
 
 > Alat bantu sahaja — tidak menggantikan penilaian dan nasihat pegawai perubatan.
