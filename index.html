@@ -133,9 +133,30 @@ table.t tr.cur td{background:var(--gl);font-weight:800}
 .logi .right{display:flex;align-items:center;gap:6px;text-align:right}
 .x{border:0;background:none;color:var(--ter);font-size:18px;padding:0 4px;cursor:pointer}
 /* ---- foto ---- */
-.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.photos .ph{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:3/4;background:var(--line);cursor:pointer}
-.photos .ph img{width:100%;height:100%;object-fit:cover}
+.cmpg{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.cmpg .im{border-radius:14px;overflow:hidden;aspect-ratio:3/4;background:var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px;font-weight:700}
+.cmpg .im img{width:100%;height:100%;object-fit:cover}
+.cmpg .vl{font-size:12px;font-weight:800;color:var(--mut);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center}
+.cmpg .hd{text-align:center;font-size:13px;font-weight:800}
+.psel select{font-size:14px;padding:10px 8px}
+.pset{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.pset:last-child{border-bottom:0}
+.pset .th{width:48px;height:64px;border-radius:10px;overflow:hidden;background:var(--line);flex:none;display:grid;place-items:center;font-size:18px;cursor:pointer}
+.pset .th img{width:100%;height:100%;object-fit:cover}
+.camfs{position:fixed;inset:0;background:#111;z-index:70;display:flex;flex-direction:column;color:#fff}
+.camfs .bar{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 14px 10px;gap:10px}
+.camfs .bar b{font-size:17px}
+.camfs .cv{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.camfs .frame{position:relative;height:100%;max-width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:18px;background:#000}
+.camfs video,.camfs .frame img{width:100%;height:100%;object-fit:cover;display:block}
+.camfs .mirror{transform:scaleX(-1)}
+.camfs .guide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.camfs .cd{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;font-weight:800;text-shadow:0 4px 20px rgba(0,0,0,.6);pointer-events:none}
+.camfs .hint{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(0,0,0,.55);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;text-align:center}
+.camfs .ctl{display:flex;align-items:center;justify-content:space-around;padding:14px 10px calc(18px + env(safe-area-inset-bottom))}
+.camfs .rb{width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-weight:800;font-size:15px;cursor:pointer}
+.camfs .shut{width:78px;height:78px;border-radius:50%;border:6px solid #fff;background:var(--sun);cursor:pointer}
+.camfs .shut:active{transform:scale(.94)}
 .photos .ph span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:3px 6px;font-weight:600}
 .photos .ph.sel{outline:4px solid var(--sun)}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -193,7 +214,7 @@ const CONFIG = {
   emergency: '999',
   // Pautan video panduan. Gantikan dengan pautan video KKM/JKN sendiri. Jika kosong, butang membuka carian YouTube.
   videos: { walk:'', cycle:'', seatmarch:'', water:'', sitstand:'', wallpush:'', calf:'', kneeext:'', curl:'', bridge:'', onelegs:'', tandem:'', calfstr:'', hamstr:'' },
-  version: '1.2.0'
+  version: '1.3.0'
 };
 
 /* ---------- STATE ---------- */
@@ -811,9 +832,9 @@ function vProg(){
         return `<div style="margin-top:12px">${svgChart({labels: lab, h:160, autoMin:true, fmt:v=>v.toFixed(0), series: [ ...(G.t6!=null?[{type:'line', data: ex, color:'#4D7CFE', dash:'6 4', w:2.5}]:[]), {type:'line', data: act, color:'#2F6B3A', w:3, dots:true} ]})}</div>
         <div class="legend"><span><i style="background:#2F6B3A"></i>${L('Berat sebenar','Actual weight')}</span>${G.t6!=null?`<span><i style="background:#4D7CFE"></i>${L('Laluan sasaran','Target path')}</span>`:''}</div>`; })()
       : `<p class="mut" style="margin-top:10px">${L('Rekod berat sekurang-kurangnya 2 kali untuk melihat trend.','Log weight at least twice to see the trend.')}</p>`}</div>
-   <div class="card"><h2>📸 ${L('Sebelum & selepas','Before & after')}</h2><p class="mut" style="margin-top:-4px">${L('Foto kekal dalam telefon anda sahaja. Guna pakaian, posisi dan cahaya yang sama.','Photos stay on your phone only. Use the same clothes, pose and light.')}</p>
-    <div class="opt" style="margin-bottom:10px">${[['Sebelum','Before'],['Bulan 1','Month 1'],['Bulan 3','Month 3'],['Bulan 6','Month 6']].map(t=>`<button onclick="addPhoto('${t[0]}','${t[1]}')">＋ ${L(...t)}</button>`).join('')}</div>
-    <div id="phs" class="photos"></div><div id="phcmp" style="margin-top:10px"></div></div>
+   <div class="card"><h2>📸 ${L('Sebelum & selepas','Before & after')}</h2><p class="mut" style="margin-top:-4px">${L('Ambil 2 foto setiap kali: dari <b>depan</b> dan dari <b>sisi</b>. Foto kekal dalam telefon anda sahaja.','Take 2 photos each time: from the <b>front</b> and the <b>side</b>. Photos stay on your phone only.')}</p>
+    <div class="opt" style="margin-bottom:6px">${PHOTO_SETS.map(t=>`<button onclick="photoStart('${t[0]}','${t[1]}')">📷 ${L(...t)}</button>`).join('')}</div>
+    <div id="phs"></div></div>
    <div class="card"><h2>${L('Lencana','Badges')}<small>${badges.filter(b=>b[2]).length}/${badges.length}</small></h2><div class="badges">${badges.map(b=>`<div class="badge ${b[2]?'on':''}"><div class="hx" style="${b[2]?'background:'+b[3]:''}">${b[0]}</div>${b[1]}</div>`).join('')}</div></div>
    <div class="card"><h2>${L('Rekod terkini','Recent records')}</h2>${recordsList()}</div></main>`;
   return h;
@@ -844,21 +865,122 @@ function delLog(ts){ if(!confirm(L('Padam rekod ini?','Delete this record?'))) r
 function delStep(d){ if(!confirm(L('Padam rekod ini?','Delete this record?'))) return; delete S.steps[d]; save(); render(); }
 function delWeight(d){ if(!confirm(L('Padam rekod ini?','Delete this record?'))) return; S.weights = S.weights.filter(w=>w.date!==d); save(); render(); }
 
-let PHSEL = [];
+/* ---------- FOTO SEBELUM/SELEPAS (depan + sisi) ---------- */
+const PHOTO_SETS = [['Sebelum','Before'],['Bulan 1','Month 1'],['Bulan 3','Month 3'],['Bulan 6','Month 6']];
+const VIEWN = {front:['Depan','Front'], side:['Sisi','Side']};
+let PHA = null, PHB = null;
+async function photoSets(){
+  let ph = []; try { ph = (await DB.all()) || []; } catch(e){ return null; }
+  const m = {};
+  for (const p of ph){ const k = p.set || p.id; (m[k] ||= {set:k, date:p.date, label:p.label, labelEn:p.labelEn, front:null, side:null}); m[k][p.view || 'front'] = p; if (p.date < m[k].date) m[k].date = p.date; }
+  return Object.values(m).sort((a,b)=>a.date.localeCompare(b.date) || a.set.localeCompare(b.set));
+}
+const setName = x => `${esc(L(x.label, x.labelEn || x.label))} · ${fshort(x.date)}`;
+function weightNear(d){ const w = S.weights.filter(w=>w.date<=d).sort((a,b)=>b.date.localeCompare(a.date))[0]; return w ? w.kg : null; }
 async function loadPhotos(){
   const box = $('#phs'); if (!box) return;
-  let ph = []; try { ph = (await DB.all()) || []; } catch(e){ box.innerHTML = `<p class="mut">${L('Storan foto tidak tersedia pada pelayar ini.','Photo storage not available in this browser.')}</p>`; return; }
-  ph.sort((a,b)=>a.date.localeCompare(b.date));
-  box.innerHTML = ph.length ? ph.map(p=>`<div class="ph ${PHSEL.includes(p.id)?'sel':''}" onclick="selPhoto('${p.id}')"><img src="${p.data}" alt=""><span>${esc(L(p.label, p.labelEn||p.label))} · ${fshort(p.date)}</span></div>`).join('') : `<p class="mut" style="grid-column:1/-1">${L('Belum ada foto.','No photos yet.')}</p>`;
-  const cmp = $('#phcmp'), sel = PHSEL.map(id=>ph.find(p=>p.id===id)).filter(Boolean).sort((a,b)=>a.date.localeCompare(b.date));
-  const del = `<button class="btn sm ter" onclick="delPhotos()">${L('Padam dipilih','Delete selected')}</button>`;
-  cmp.innerHTML = sel.length===2 ? `<div class="cmp">${sel.map(p=>`<div><img src="${p.data}"><div class="ctr mut"><b>${esc(L(p.label,p.labelEn||p.label))}</b><br>${fdate(p.date)}</div></div>`).join('')}</div>
-      <p class="ctr" style="font-weight:800">${dnum(sel[1].date)-dnum(sel[0].date)} ${L('hari','days')}</p><div style="display:flex;gap:8px"><button class="btn sm soft" style="flex:1" onclick="PHSEL=[];loadPhotos()">${L('Kosongkan pilihan','Clear selection')}</button>${del}</div>`
-    : sel.length===1 ? del : (ph.length>=2 ? `<p class="mut">${L('Ketik 2 foto untuk membandingkan.','Tap 2 photos to compare.')}</p>` : '');
+  const sets = await photoSets();
+  if (sets === null){ box.innerHTML = `<p class="mut">${L('Storan foto tidak tersedia pada pelayar ini.','Photo storage not available in this browser.')}</p>`; return; }
+  if (!sets.length){ box.innerHTML = `<p class="mut">${L('Belum ada foto. Mulakan dengan foto "Sebelum".','No photos yet. Start with a "Before" set.')}</p>`; return; }
+  let h = '';
+  if (sets.length >= 2){
+    const a = sets.find(x=>x.set===PHA) || sets[0], b = sets.find(x=>x.set===PHB) || sets[sets.length-1];
+    const opt = sel => sets.map(x=>`<option value="${x.set}" ${x.set===sel.set?'selected':''}>${setName(x)}</option>`).join('');
+    const im = (x,v) => x[v] ? `<div class="im"><img src="${x[v].data}" alt=""></div>` : `<div class="im">—</div>`;
+    const wa = weightNear(a.date), wb = weightNear(b.date);
+    h += `<div class="grid2 psel" style="margin:8px 0 10px"><select onchange="PHA=this.value;loadPhotos()">${opt(a)}</select><select onchange="PHB=this.value;loadPhotos()">${opt(b)}</select></div>
+     <div class="cmpg"><div></div><div class="hd">${esc(L(a.label,a.labelEn||a.label))}${wa?`<br><span class="mut">${wa} kg</span>`:''}</div><div class="hd">${esc(L(b.label,b.labelEn||b.label))}${wb?`<br><span class="mut">${wb} kg</span>`:''}</div>
+      <div class="vl">${L(...VIEWN.front)}</div>${im(a,'front')}${im(b,'front')}<div class="vl">${L(...VIEWN.side)}</div>${im(a,'side')}${im(b,'side')}</div>
+     <p class="ctr" style="font-weight:800;margin:10px 0 4px">${Math.abs(dnum(b.date)-dnum(a.date))} ${L('hari','days')}${wa&&wb?` · ${(wb-wa>0?'+':'')+(wb-wa).toFixed(1)} kg`:''}</p>`;
+  }
+  h += `<h3 style="margin:14px 0 2px;font-size:15px">${L('Set foto','Photo sets')}</h3>` + sets.map(x=>`<div class="pset">
+     ${['front','side'].map(v=>`<div class="th" onclick="${x[v]?`photoView('${x[v].id}')`:`photoStart('${esc(x.label)}','${esc(x.labelEn||x.label)}','${x.set}','${v}')`}">${x[v]?`<img src="${x[v].data}" alt="">`:'📷'}</div>`).join('')}
+     <div style="flex:1"><b>${esc(L(x.label,x.labelEn||x.label))}</b><div class="mut">${fdate(x.date)}${!x.side||!x.front?' · '+L('ketik 📷 untuk lengkapkan','tap 📷 to complete'):''}</div></div>
+     <button class="x" onclick="delSet('${x.set}')" aria-label="delete">✕</button></div>`).join('');
+  box.innerHTML = h;
 }
-function selPhoto(id){ PHSEL = PHSEL.includes(id) ? PHSEL.filter(x=>x!==id) : PHSEL.concat(id).slice(-2); loadPhotos(); }
-async function delPhotos(){ if(!confirm(L('Padam foto yang dipilih?','Delete selected photo(s)?'))) return; for(const id of PHSEL) await DB.del(id); PHSEL=[]; loadPhotos(); }
-function addPhoto(bm, en){ const f=$('#filePhoto'); f.value=''; f.onchange=async()=>{ const file=f.files[0]; if(!file) return; try{ const data=await compress(file); await DB.put({id:'p'+Date.now(), date:today(), label:bm, labelEn:en, data}); toast(L('Foto disimpan ✓','Photo saved ✓')); loadPhotos(); }catch(e){ toast(L('Gagal menyimpan foto','Failed to save photo')); } }; f.click(); }
+async function photoView(id){ const p = ((await DB.all())||[]).find(x=>x.id===id); if (!p) return;
+  sheet(`<h2>${esc(L(p.label,p.labelEn||p.label))} · ${L(...VIEWN[p.view||'front'])}</h2><p class="mut" style="margin-top:-4px">${fdate(p.date)}</p><img src="${p.data}" style="width:100%;border-radius:18px" alt="">
+   <div class="grid2" style="margin-top:12px"><button class="btn ter" onclick="delPhoto('${p.id}')">🗑️ ${L('Padam','Delete')}</button><button class="btn soft" onclick="closeSheet()">${L('Tutup','Close')}</button></div>`); }
+async function delPhoto(id){ if(!confirm(L('Padam foto ini?','Delete this photo?'))) return; await DB.del(id); closeSheet(); loadPhotos(); }
+async function delSet(set){ if(!confirm(L('Padam set foto ini (depan & sisi)?','Delete this photo set (front & side)?'))) return; for (const p of ((await DB.all())||[])) if ((p.set||p.id)===set) await DB.del(p.id); loadPhotos(); }
+
+/* ---------- KAMERA DALAM APP ---------- */
+let CAM = null;
+function photoStart(bm, en, set, only){
+  CAM = {label:bm, labelEn:en, set: set || ('s'+Date.now()), views: only ? [only] : ['front','side'], idx:0, facing: CAM?.facing || 'environment', timer: CAM?.timer ?? 10, stream:null, shot:null};
+  sheet(`<h2>📷 ${L('Foto','Photos')} ${esc(L(bm,en))}</h2><p class="mut" style="margin-top:-4px">${CAM.views.length===2?L('2 foto: depan, kemudian sisi.','2 photos: front, then side.'):L('Foto','Photo')+' '+L(...VIEWN[only]).toLowerCase()}</p>
+   <div style="display:flex;gap:10px;margin:10px 0"><div style="flex:1;border-radius:16px;overflow:hidden;background:#2E2A1F">${guideSVG('front')}</div><div style="flex:1;border-radius:16px;overflow:hidden;background:#2E2A1F">${guideSVG('side')}</div></div>
+   <div class="tip" style="display:block"><b>${L('Tip foto yang baik','Tips for good photos')}</b><ul style="margin:6px 0 0;padding-left:18px">
+    <li>${L('Letak telefon pada paras pinggang (sandar pada rak/dinding), berdiri 2–3 meter, seluruh badan dalam bingkai.','Place the phone at waist height (lean it on a shelf/wall), stand 2–3 m away, whole body in frame.')}</li>
+    <li>${L('Guna pemasa 10 saat, atau minta ahli keluarga ambilkan.','Use the 10-second timer, or ask a family member.')}</li>
+    <li>${L('Pakaian yang sama dan agak ketat, latar dinding kosong, cahaya terang.','Same, fairly fitted clothes, plain wall, good light.')}</li>
+    <li>${L('<b>Depan:</b> tangan di sisi, kaki selebar bahu. <b>Sisi:</b> pusing ke kanan 90°.','<b>Front:</b> arms at sides, feet shoulder-width. <b>Side:</b> turn 90° to the right.')}</li></ul></div>
+   <button class="btn blk" onclick="openCam()">📷 ${L('Buka kamera','Open camera')}</button>
+   <button class="btn soft blk" style="margin-top:10px" onclick="pickFile()">🖼️ ${L('Pilih dari galeri','Choose from gallery')}</button>`);
+}
+function guideSVG(v){
+  const c = 'stroke="#fff" stroke-width="3" stroke-dasharray="8 6" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"';
+  const body = v==='front'
+    ? `<circle cx="150" cy="70" r="30" ${c}/><path d="M118 112 Q150 100 182 112 L196 128 L204 230 M104 128 L96 230 M104 128 L118 112 M182 112 L196 128 M120 120 L122 236 L126 372 M180 120 L178 236 L174 372 M122 236 L178 236 M150 240 L148 372" ${c}/>`
+    : `<circle cx="152" cy="70" r="30" ${c}/><path d="M146 102 L142 116 Q126 140 130 186 Q132 226 136 240 L134 372 M150 116 Q178 140 172 196 Q168 230 160 244 L162 372 M150 130 L150 232" ${c}/>`;
+  return `<svg class="guide" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid meet" style="display:block;width:100%;height:auto;aspect-ratio:3/4"><path d="M30 30 H270 M30 378 H270" stroke="#FFC94D" stroke-width="2" opacity=".7"/>${body}<text x="150" y="395" font-size="14" font-weight="800" fill="#FFC94D" text-anchor="middle" font-family="Montserrat,sans-serif">${L(...VIEWN[v]).toUpperCase()}</text></svg>`;
+}
+async function openCam(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ toast(L('Kamera dalam app tidak disokong — guna kamera telefon','In-app camera not supported — using phone camera')); return pickFile(); }
+  try { CAM.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:CAM.facing, width:{ideal:1440}, height:{ideal:1920}}, audio:false}); }
+  catch(e){ toast(L('Kamera tidak dapat dibuka — guna kamera telefon','Could not open camera — using phone camera')); return pickFile(); }
+  closeSheet(); camUI();
+}
+function camUI(){
+  let o = $('#camfs'); if (!o){ o = document.createElement('div'); o.id='camfs'; o.className='camfs'; document.body.appendChild(o); }
+  const v = CAM.views[CAM.idx], n = CAM.views.length;
+  if (CAM.shot){
+    o.innerHTML = `<div class="bar"><b>${L(...VIEWN[v])} ${n>1?`(${CAM.idx+1}/${n})`:''}</b><button class="rb" onclick="closeCam()">✕</button></div>
+     <div class="cv"><div class="frame"><img src="${CAM.shot}" alt=""></div></div>
+     <div class="ctl"><button class="btn soft" onclick="CAM.shot=null;camUI()">↺ ${L('Ambil semula','Retake')}</button><button class="btn sun" onclick="usePhoto(CAM.shot)">✓ ${L('Guna foto ini','Use this photo')}</button></div>`;
+    return;
+  }
+  o.innerHTML = `<div class="bar"><b>${L('Foto','Photo')} ${L(...VIEWN[v]).toUpperCase()} ${n>1?`(${CAM.idx+1}/${n})`:''}</b><button class="rb" onclick="closeCam()">✕</button></div>
+   <div class="cv"><div class="frame"><video id="camv" playsinline autoplay muted class="${CAM.facing==='user'?'mirror':''}"></video>${guideSVG(v).replace('style="display:block;width:100%;height:auto;aspect-ratio:3/4"','')}<div class="cd" id="camcd"></div>
+    <div class="hint">${v==='front'?L('Hadap kamera, tangan di sisi. Muatkan badan dalam garis panduan.','Face the camera, arms at sides. Fit your body in the guide.'):L('Pusing ke kanan 90°, tangan di sisi. Muatkan badan dalam garis panduan.','Turn 90° right, arms at sides. Fit your body in the guide.')}</div></div></div>
+   <div class="ctl"><button class="rb" onclick="flipCam()" aria-label="flip">🔄</button><button class="shut" id="camshut" onclick="shutter()" aria-label="${L('Ambil','Capture')}"></button><button class="rb" onclick="CAM.timer = CAM.timer===10?3:CAM.timer===3?0:10; this.textContent = CAM.timer? '⏱'+CAM.timer : '⏱0'">⏱${CAM.timer}</button></div>`;
+  const vid = $('#camv'); vid.srcObject = CAM.stream; vid.play().catch(()=>{});
+}
+async function flipCam(){ CAM.facing = CAM.facing==='user' ? 'environment' : 'user'; stopStream(); try { CAM.stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:CAM.facing, width:{ideal:1440}, height:{ideal:1920}}, audio:false}); camUI(); } catch(e){ toast(L('Gagal menukar kamera','Could not switch camera')); } }
+function stopStream(){ try { CAM && CAM.stream && CAM.stream.getTracks().forEach(t=>t.stop()); } catch(e){} }
+function closeCam(){ if (CAM && CAM.cd) clearInterval(CAM.cd); stopStream(); const o=$('#camfs'); if (o) o.remove(); if (CAM) CAM.stream = null; loadPhotos(); }
+function shutter(){
+  if (CAM.cd) return;
+  let t = CAM.timer; const cd = $('#camcd');
+  if (!t) return snap();
+  cd.textContent = t; $('#camshut').style.opacity = .4;
+  CAM.cd = setInterval(()=>{ t--; try { navigator.vibrate && navigator.vibrate(60); } catch(e){}
+    if (t <= 0){ clearInterval(CAM.cd); CAM.cd = null; cd.textContent=''; snap(); } else cd.textContent = t; }, 1000);
+}
+function snap(){
+  const v = $('#camv'); if (!v || !v.videoWidth) return toast(L('Kamera belum sedia','Camera not ready'));
+  const vw = v.videoWidth, vh = v.videoHeight, tr = 3/4; let sw = vw, sh = vh;
+  if (vw/vh > tr) sw = vh*tr; else sh = vw/tr;
+  const k = Math.min(1, 1000/sh), c = document.createElement('canvas'); c.width = Math.round(sw*k); c.height = Math.round(sh*k);
+  const g = c.getContext('2d'); if (CAM.facing==='user'){ g.translate(c.width,0); g.scale(-1,1); }
+  g.drawImage(v, (vw-sw)/2, (vh-sh)/2, sw, sh, 0, 0, c.width, c.height);
+  CAM.shot = c.toDataURL('image/jpeg', 0.82); camUI();
+}
+async function usePhoto(data){
+  const v = CAM.views[CAM.idx];
+  try { await DB.put({id:'p'+Date.now()+v, set:CAM.set, view:v, date:today(), label:CAM.label, labelEn:CAM.labelEn, data}); }
+  catch(e){ return toast(L('Gagal menyimpan foto','Failed to save photo')); }
+  CAM.shot = null; CAM.idx++;
+  if (CAM.idx < CAM.views.length){ toast(L('Foto depan disimpan. Sekarang pusing ke sisi.','Front photo saved. Now turn sideways.')); if ($('#camfs')) camUI(); else sheet(`<h2>✓ ${L('Foto depan disimpan','Front photo saved')}</h2><p class="mut">${L('Sekarang ambil foto dari sisi (pusing ke kanan 90°).','Now take the side photo (turn 90° right).')}</p><div style="width:50%;margin:0 auto;border-radius:16px;overflow:hidden;background:#2E2A1F">${guideSVG('side')}</div><button class="btn blk" style="margin-top:14px" onclick="pickFile()">📷 ${L('Ambil foto sisi','Take side photo')}</button>`); }
+  else { toast(L('Foto disimpan ✓','Photos saved ✓')); closeCam(); closeSheet(); }
+}
+function pickFile(){
+  const f = $('#filePhoto'), v = CAM.views[CAM.idx]; f.value=''; f.setAttribute('capture','environment');
+  toast(L(`Ambil foto ${L(...VIEWN[v]).toLowerCase()}`,`Take the ${VIEWN[v][1].toLowerCase()} photo`));
+  f.onchange = async()=>{ const file=f.files[0]; if(!file) return; try { const data = await compress(file); closeSheet(); await usePhoto(data); } catch(e){ toast(L('Gagal memproses foto','Failed to process photo')); } };
+  f.click();
+}
 
 /* =====================================================================
    LEMBARAN (sheet) & REKOD
