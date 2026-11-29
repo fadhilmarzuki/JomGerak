@@ -193,7 +193,7 @@ const CONFIG = {
   emergency: '999',
   // Pautan video panduan. Gantikan dengan pautan video KKM/JKN sendiri. Jika kosong, butang membuka carian YouTube.
   videos: { walk:'', cycle:'', seatmarch:'', water:'', sitstand:'', wallpush:'', calf:'', kneeext:'', curl:'', bridge:'', onelegs:'', tandem:'', calfstr:'', hamstr:'' },
-  version: '1.1.0'
+  version: '1.2.0'
 };
 
 /* ---------- STATE ---------- */
@@ -299,6 +299,24 @@ function intensity(level, P=params()){
 function rxFor(level){
   const P = params(), m = aeroT(level,P);
   return { level, min:m, perSess: Math.max(10, Math.ceil(m/P.days/5)*5), days:P.days, steps:stepT(level,P), res:resT(level,P), int:intensity(level,P) };
+}
+
+/* ---------- SASARAN BERAT ----------
+   Sasaran 6 bulan = yang lebih realistik (penurunan lebih kecil) antara berat pada BMI 22.9
+   dan penurunan 10% daripada berat mula. Sasaran 3 bulan = separuh jalan. */
+function wGoal(){
+  const p = S.profile, c = S.clinic || {}, h2 = Math.pow(p.height/100, 2);
+  const first = S.weights.filter(w=>w.date>=p.start).sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const w0 = +(p.w0 || (first && first.kg) || p.weight), bmi0 = w0/h2;
+  const ideal = Math.round(22.9*h2*10)/10, loss10 = Math.round(w0*0.9*10)/10;
+  const last = [...S.weights].sort((a,b)=>a.date.localeCompare(b.date)).at(-1), cur = last ? +last.kg : w0;
+  let mode = bmi0 < 18.5 ? 'under' : bmi0 <= 22.9 ? 'keep' : 'lose', t6 = null, basis = '';
+  if (mode === 'lose'){ t6 = Math.max(ideal, loss10); basis = t6 === ideal ? 'ideal' : '10'; }
+  if (c.wt6){ t6 = +c.wt6; mode = 'lose'; basis = 'clinic'; }
+  const t3 = t6 != null ? Math.round((w0 - (w0 - t6)/2)*10)/10 : null;
+  const exp = d => t6 == null ? null : Math.round((w0 - (w0 - t6) * Math.min(1, Math.max(0, (dnum(d) - dnum(p.start))/182)))*10)/10;
+  const lost = Math.round((w0 - cur)*10)/10, need = t6 != null ? Math.round((w0 - t6)*10)/10 : 0;
+  return { w0, bmi0, ideal, loss10, t6, t3, mode, basis, cur, lost, need, exp, h2, waistT: p.sex==='P' ? 80 : 90 };
 }
 
 /* ---------- RINGKASAN MINGGUAN (titrasi adaptif) ---------- */
@@ -606,7 +624,7 @@ function wzFinish(){
   const p = WZ.p, editing = !!S._bak;
   p.start = editing && !WZ.restart ? S._bak.start : today();
   S.profile = p; delete S._bak;
-  if (!editing || WZ.restart) S.weights.push({date:today(), kg:p.weight, waist:p.waist});
+  if (!editing || WZ.restart){ p.w0 = p.weight; S.weights = S.weights.filter(w=>w.date!==today()); S.weights.push({date:today(), kg:p.weight, waist:p.waist}); }
   save(); WZ = {step:0,p:{}}; TAB = 'home'; render();
   toast(L('Pelan anda telah dijana','Your plan has been generated'));
 }
@@ -629,6 +647,9 @@ function actions(){
     if (avg < rx.steps*0.85) out.push({k:'bad', h:L('Langkah harian ketinggalan','Daily steps behind'), p:L(`Purata ${num(avg)} berbanding sasaran ${num(rx.steps)}. Cuba jalan 10 minit selepas makan tengah hari dan malam.`,`Average ${num(avg)} vs target ${num(rx.steps)}. Try a 10-minute walk after lunch and dinner.`), b:L('Masukkan langkah','Enter steps'), fn:'stepSheet()'}); }
   if (P.resist && x.res < rx.res.freq && left <= 3)
     out.push({k:'bad', h:L('Senaman kekuatan belum cukup','Strength sessions short'), p:L(`${x.res}/${rx.res.freq} sesi minggu ini. Buat satu sesi kekuatan hari ini atau esok.`,`${x.res}/${rx.res.freq} sessions this week. Do a strength session today or tomorrow.`), b:L('Buka sesi kekuatan','Open strength session'), fn:"routine('res')"});
+  const G = wGoal(), lw = [...S.weights].sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+  if (G.t6 != null && lw && dnum(lw.date) - dnum(S.profile.start) >= 28 && lw.kg > G.exp(lw.date) + 1)
+    out.push({k:'bad', h:L('Berat belum ikut laluan sasaran','Weight is off the target path'), p:L(`Berat terkini ${lw.kg} kg, laluan sasaran ${G.exp(lw.date)} kg. Senaman sahaja jarang cukup — semak pemakanan (kurangkan nasi, minuman manis, gorengan) dan bincang dengan pegawai dietetik/DE.`,`Latest weight ${lw.kg} kg, target path ${G.exp(lw.date)} kg. Exercise alone is rarely enough — review your diet (less rice, sweet drinks, fried food) and talk to a dietitian/DE.`), b:L('Rekod berat','Log weight'), fn:'weightSheet()'});
   if (!out.length && x.min >= rx.min) out.push({k:'good', h:L('Hebat! Sasaran minggu ini tercapai','Great! This week\'s target reached'), p:L('Teruskan rentak ini. Sasaran minggu depan akan dinaikkan sedikit.','Keep it up. Next week\'s target will rise a little.')});
   return out;
 }
@@ -675,6 +696,22 @@ function vHome(){
   return h;
 }
 
+/* ---------- KAD SASARAN BERAT ---------- */
+function wGoalBody(full){
+  const G = wGoal(), p = S.profile, bmi = w => (w/G.h2).toFixed(1);
+  if (G.mode === 'under') return `<p style="margin:0">${L(`BMI anda ${G.bmi0.toFixed(1)} (kurang berat). Tiada sasaran penurunan berat — bincang dengan doktor/pegawai dietetik.`,`Your BMI is ${G.bmi0.toFixed(1)} (underweight). No weight-loss target — discuss with your doctor/dietitian.`)}</p>`;
+  if (G.mode === 'keep') return `<p style="margin:0">${L(`BMI anda ${G.bmi0.toFixed(1)} — dalam julat sihat. Sasaran: <b>kekalkan berat sekitar ${G.w0} kg</b>.`,`Your BMI is ${G.bmi0.toFixed(1)} — healthy range. Target: <b>keep your weight around ${G.w0} kg</b>.`)}</p>`;
+  const pct = G.need > 0 ? Math.max(0, Math.min(100, Math.round(G.lost/G.need*100))) : 0;
+  let h = `<div class="grid3"><div class="stat"><span>${L('Mula','Start')}</span><b>${G.w0}</b><span>kg · BMI ${bmi(G.w0)}</span></div>
+    <div class="stat"><span>⭐ ${L('3 bulan','3 months')}</span><b>${G.t3}</b><span>kg · BMI ${bmi(G.t3)}</span></div>
+    <div class="stat" style="background:var(--terl)"><span>🏆 ${L('6 bulan','6 months')}</span><b>${G.t6}</b><span>kg · BMI ${bmi(G.t6)}</span></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin:12px 0 6px"><span>${L('Turun','Lost')} ${G.lost>0?G.lost:0} / ${G.need} kg</span><span>${pct}%</span></div><div class="pbar"><i style="width:${pct}%"></i></div>`;
+  if (full) h += `<p class="mut" style="margin:10px 0 0;text-align:justify">${G.basis==='clinic' ? L('Sasaran ditetapkan oleh klinik.','Target set by the clinic.')
+     : L(`Sasaran dipilih antara berat pada BMI 22.9 (<b>${G.ideal} kg</b>) dan penurunan 10% (<b>${G.loss10} kg</b>) — yang lebih realistik dalam 6 bulan, iaitu ${G.basis==='ideal'?'BMI 22.9':'penurunan 10%'}.`,`Target chosen between the weight at BMI 22.9 (<b>${G.ideal} kg</b>) and a 10% loss (<b>${G.loss10} kg</b>) — the more realistic one for 6 months, i.e. ${G.basis==='ideal'?'BMI 22.9':'a 10% loss'}.`)}
+     ${p.waist?' '+L(`Lilit pinggang: sasaran bawah ${G.waistT} cm.`,`Waist: target below ${G.waistT} cm.`):''}</p>`;
+  return h;
+}
+
 /* =====================================================================
    PELAN
    ===================================================================== */
@@ -698,6 +735,7 @@ function vPlan(){
     ${A.f.retino?`<p class="mut">${L('Retinopati: beban ringan sahaja, jangan tahan nafas, elak kepala ke bawah.','Retinopathy: light load only, no breath-holding, avoid head-down positions.')}</p>`:''}` : `<p class="mut">${L('Ditangguhkan sehingga pengesahan klinik.','On hold until clinic clearance.')}</p>`);
   h += sec('#F2B21B','🧘',L('Imbangan & regangan','Balance & stretch'), `<p style="margin:0 0 8px;font-weight:700">${P.balance?L('Imbangan 2–3 kali seminggu. ','Balance 2–3× a week. '):''}${L('Regangan selepas setiap sesi.','Stretch after every session.')}</p>${menu.bal.map(exLink).join('')}`);
   h += sec('#4D7CFE','👣',L('Langkah harian','Daily steps'), `<p style="margin:0;font-size:15px">${L('Sasaran','Target')} <b style="font-size:22px">${num(rx.steps)}</b> ${L('langkah sehari','steps/day')}</p>`);
+  h += sec('#E07A5F','⚖️',L('Sasaran berat badan','Weight target'), wGoalBody(true));
   h += `<div class="card"><h2>${L('Bila & berapa ditambah?','When & how much to increase?')}</h2>
     ${P.pending?`<div class="act bad"><p>${L('Sasaran dikekalkan pada tahap ringan. Selepas doktor/DE mengesahkan anda selamat (Mod Klinik), pelan akan meningkat secara automatik.','The target stays light. Once a doctor/DE clears you (Clinic Mode), the plan progresses automatically.')}</p></div>`:
     `<ul style="padding-left:20px;margin:0;font-size:15px">
@@ -725,6 +763,7 @@ function printRx(){
    <tr><td>${L('Imbangan/regangan','Balance/stretch')}</td><td class="n">${P.balance?'2–3':L('selepas sesi','after sessions')}</td><td class="n">—</td><td class="n">—</td><td>${menu.bal.map(actName).join(', ')}</td></tr>
    <tr><td>${L('Langkah','Steps')}</td><td class="n">${L('setiap hari','daily')}</td><td class="n">—</td><td class="n">${num(rx.steps)}</td><td></td></tr></table>
    <p>${L(`Peningkatan: jika ≥80% sasaran dicapai, tambah ${P.inc} min/minggu. Sasaran 3 bulan: ${P.goal3} min/minggu & ${num(P.sGoal3)} langkah/hari. Sasaran 6 bulan: ${P.goal6} min/minggu & ${num(P.sGoal6)} langkah/hari.`,`Progression: if ≥80% achieved, add ${P.inc} min/week. 3-month target: ${P.goal3} min/week & ${num(P.sGoal3)} steps/day. 6-month target: ${P.goal6} min/week & ${num(P.sGoal6)} steps/day.`)}</p>
+   ${(()=>{ const G = wGoal(); return G.t6!=null ? `<p>${L(`Sasaran berat: ${G.w0} kg → ${G.t3} kg (3 bulan) → ${G.t6} kg (6 bulan).`,`Weight target: ${G.w0} kg → ${G.t3} kg (3 months) → ${G.t6} kg (6 months).`)}</p>` : ''; })()}
    ${P.pending?`<p><b>${L('Perlu pengesahan klinik sebelum meningkatkan aktiviti.','Clinic clearance required before increasing activity.')}</b></p>`:''}
    <p>${L('Berhenti bersenam dan dapatkan bantuan jika sakit dada, sesak nafas teruk, pening atau tanda hipoglisemia. Kecemasan: ','Stop exercising and get help if chest pain, severe breathlessness, dizziness or signs of hypoglycaemia. Emergency: ')}${CONFIG.emergency}.</p>
    <p style="margin-top:20mm">${L('Disemak oleh','Reviewed by')}: ${P.c&&P.c.by?esc(P.c.by):'______________________'} &nbsp;&nbsp; ${L('Cop klinik','Clinic stamp')}: ______________</p>`;
@@ -762,11 +801,16 @@ function vProg(){
      <path id="jbase" d="M16 88 C 70 88, 84 52, 146 54 S 236 28, 314 22" stroke="#EADFC0" stroke-width="15" fill="none" stroke-linecap="round"/>
      <path id="jprog" d="M16 88 C 70 88, 84 52, 146 54 S 236 28, 314 22" stroke="#3FA34D" stroke-width="15" fill="none" stroke-linecap="round" stroke-dasharray="0 999"/>
      <g id="jmarks"></g></svg>
-    <div class="grid2" style="margin-top:6px"><div class="stat"><span>⭐ ${L('3 bulan','3 months')}</span><b style="font-size:17px">${P.goal3} min · ${num(P.sGoal3)}</b><span>${L('minit/mgu · langkah','min/wk · steps')}</span></div><div class="stat"><span>🏆 ${L('6 bulan','6 months')}</span><b style="font-size:17px">${P.goal6} min · ${num(P.sGoal6)}</b><span>${L('minit/mgu · langkah','min/wk · steps')}</span></div></div></div>
+    <div class="grid2" style="margin-top:6px"><div class="stat"><span>⭐ ${L('3 bulan','3 months')}</span><b style="font-size:17px">${P.goal3} min · ${num(P.sGoal3)}</b><span>${L('minit/mgu · langkah','min/wk · steps')}</span>${wGoal().t3!=null?`<b style="font-size:17px;margin-top:4px">${wGoal().t3} kg</b>`:''}</div><div class="stat"><span>🏆 ${L('6 bulan','6 months')}</span><b style="font-size:17px">${P.goal6} min · ${num(P.sGoal6)}</b><span>${L('minit/mgu · langkah','min/wk · steps')}</span>${wGoal().t6!=null?`<b style="font-size:17px;margin-top:4px">${wGoal().t6} kg</b>`:''}</div></div></div>
    <div class="card"><h2>${L('Langkah harian (28 hari)','Daily steps (28 days)')}<small onclick="stepSheet()" style="cursor:pointer">+ ${L('Tambah','Add')}</small></h2>${chartSteps}
     <div class="legend"><span><i style="background:#F2B21B"></i>${L('Capai sasaran','Met target')}</span><span><i style="background:#F7D98A"></i>${L('Bawah sasaran','Below target')}</span><span><i style="background:#4D7CFE"></i>${L('Sasaran','Target')}</span></div></div>
-   <div class="card"><h2>${L('Berat badan','Body weight')}<small onclick="weightSheet()" style="cursor:pointer">+ ${L('Rekod','Log')}</small></h2>
-    ${wt.length>=2 ? svgChart({labels: wt.map(w=>fshort(w.date)), h:150, autoMin:true, fmt:v=>v.toFixed(0), series:[{type:'line', data: wt.map(w=>w.kg), color:'#2F6B3A', w:3, dots:true}]}) + `<p style="margin:6px 0 0;font-weight:700">${L('Perubahan','Change')}: ${(wt.at(-1).kg-wt[0].kg>0?'+':'')+(wt.at(-1).kg-wt[0].kg).toFixed(1)} kg ${L('sejak','since')} ${fdate(wt[0].date)}</p>` : `<p class="mut">${L('Rekod berat sekurang-kurangnya 2 kali untuk melihat trend.','Log weight at least twice to see the trend.')}</p>`}</div>
+   <div class="card"><h2>⚖️ ${L('Berat badan','Body weight')}<small onclick="weightSheet()" style="cursor:pointer">+ ${L('Rekod','Log')}</small></h2>
+    ${wGoalBody(false)}
+    ${wt.length>=2 ? (()=>{ const G = wGoal(), lab = wt.map(w=>fshort(w.date)), act = wt.map(w=>w.kg), ex = wt.map(w=>G.exp(w.date));
+        if (G.t6 != null){ lab.push(L('6 bln','6 mo')); act.push(null); ex.push(G.t6); }
+        return `<div style="margin-top:12px">${svgChart({labels: lab, h:160, autoMin:true, fmt:v=>v.toFixed(0), series: [ ...(G.t6!=null?[{type:'line', data: ex, color:'#4D7CFE', dash:'6 4', w:2.5}]:[]), {type:'line', data: act, color:'#2F6B3A', w:3, dots:true} ]})}</div>
+        <div class="legend"><span><i style="background:#2F6B3A"></i>${L('Berat sebenar','Actual weight')}</span>${G.t6!=null?`<span><i style="background:#4D7CFE"></i>${L('Laluan sasaran','Target path')}</span>`:''}</div>`; })()
+      : `<p class="mut" style="margin-top:10px">${L('Rekod berat sekurang-kurangnya 2 kali untuk melihat trend.','Log weight at least twice to see the trend.')}</p>`}</div>
    <div class="card"><h2>📸 ${L('Sebelum & selepas','Before & after')}</h2><p class="mut" style="margin-top:-4px">${L('Foto kekal dalam telefon anda sahaja. Guna pakaian, posisi dan cahaya yang sama.','Photos stay on your phone only. Use the same clothes, pose and light.')}</p>
     <div class="opt" style="margin-bottom:10px">${[['Sebelum','Before'],['Bulan 1','Month 1'],['Bulan 3','Month 3'],['Bulan 6','Month 6']].map(t=>`<button onclick="addPhoto('${t[0]}','${t[1]}')">＋ ${L(...t)}</button>`).join('')}</div>
     <div id="phs" class="photos"></div><div id="phcmp" style="margin-top:10px"></div></div>
@@ -1036,6 +1080,7 @@ function clinicForm(){
     <div><label class="f">${L('Sasaran 3 bulan','3-month target')}</label><input type="number" id="c_g3" value="${c.goal3??''}" placeholder="(${P.goal3})"></div>
     <div><label class="f">${L('Sasaran 6 bulan','6-month target')}</label><input type="number" id="c_g6" value="${c.goal6??''}" placeholder="(${P.goal6})"></div>
     <div><label class="f">${L('Langkah 6 bulan','Steps 6 months')}</label><input type="number" id="c_s6" value="${c.steps6??''}" placeholder="(${P.sGoal6})"></div>
+    <div><label class="f">${L('Sasaran berat 6 bln (kg)','6-month weight (kg)')}</label><input type="number" step="0.1" id="c_wt6" value="${c.wt6??''}" placeholder="(${wGoal().t6 ?? '—'})"></div>
     <div><label class="f">${L('Hari/minggu','Days/week')}</label><input type="number" id="c_days" value="${c.days??''}" placeholder="(${P.days})"></div></div>
    <label class="chk"><input type="checkbox" id="c_res" ${c.resist===false?'':'checked'}><div>${L('Benarkan senaman kekuatan','Allow strength training')}</div></label>
    <label class="f">${L('Nota untuk pesakit','Note for patient')}</label><textarea id="c_note">${esc(c.note||'')}</textarea>
@@ -1047,7 +1092,7 @@ function clinicSave(){
   const n = id => { const v=$('#'+id).value; return v===''?undefined:+v; };
   const by = $('#c_by').value.trim(); if (!by) return toast(L('Sila isi nama MO/DE','Please enter MO/DE name'));
   const days = n('c_days'); if (days !== undefined && !(days>=1 && days<=7)) return toast(L('Hari/minggu 1–7','Days/week 1–7'));
-  S.clinic = { cleared: $('#c_clr') ? $('#c_clr').checked : false, start:n('c_start'), inc:n('c_inc'), goal3:n('c_g3'), goal6:n('c_g6'), steps6:n('c_s6'), days, resist: $('#c_res').checked, note: $('#c_note').value.trim(), by, date: today() };
+  S.clinic = { cleared: $('#c_clr') ? $('#c_clr').checked : false, start:n('c_start'), inc:n('c_inc'), goal3:n('c_g3'), goal6:n('c_g6'), steps6:n('c_s6'), wt6:n('c_wt6'), days, resist: $('#c_res').checked, note: $('#c_note').value.trim(), by, date: today() };
   save(); closeSheet(); render(); toast(L('Preskripsi dikemas kini ✓','Prescription updated ✓'));
 }
 function clinicReset(){ if(!confirm(L('Buang semua pelarasan klinik?','Remove all clinic adjustments?'))) return; S.clinic = null; save(); closeSheet(); render(); }
