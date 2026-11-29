@@ -1,7 +1,7 @@
 {
   "name": "JomGerak — Preskripsi Aktiviti Fizikal",
   "short_name": "JomGerak",
-  "description": "Preskripsi aktiviti fizikal T2T Diabetes, Unit NCD JKN Kedah",
+  "description": "Preskripsi aktiviti fizikal untuk pesakit obesiti — Unit NCD, Jabatan Kesihatan Negeri Kedah",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

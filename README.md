@@ -1,6 +1,6 @@
 # JomGerak — Preskripsi Aktiviti Fizikal
 
-PWA preskripsi aktiviti fizikal untuk pesakit diabetes di bawah inisiatif Treat-to-Target (T2T), Unit NCD Jabatan Kesihatan Negeri Kedah.
+PWA preskripsi aktiviti fizikal untuk menyokong pesakit obesiti bersenam secara bersistematik, terancang dan selamat — Unit NCD, Jabatan Kesihatan Negeri Kedah.
 
 - Pelan FITT individu (aerobik, kekuatan, imbangan, langkah) dengan titrasi mingguan automatik
 - Sasaran 3 dan 6 bulan, carta kemajuan, foto sebelum/selepas

@@ -69,7 +69,9 @@ h3.sec{font-size:18px;font-weight:800;margin:18px 4px 8px;display:flex;justify-c
 .stat b{display:block;font-size:22px;font-weight:800}.stat span{font-size:12px;color:var(--mut);font-weight:600}
 /* ---- notis ---- */
 .tip{border-radius:18px;padding:12px 14px;background:var(--sunl);font-size:14px;font-weight:600;color:#6B4F0E;display:flex;gap:10px;align-items:center;margin:12px 0}
-.tip .e{font-size:22px}
+.tip .e{font-size:22px;flex:none;line-height:1}
+.tip>div,.tip>span:not(.e){flex:1}
+.chk.none{border-color:#B9DDA1;background:var(--gl)}
 .act{border-radius:20px;padding:13px 14px;margin:12px 0;border:2px solid}
 .act .h{font-weight:800;font-size:15px}.act p{font-size:14px;font-weight:600;margin:4px 0 0;line-height:1.4}
 .act .btn{margin-top:10px}
@@ -184,7 +186,7 @@ table.t tr.cur td{background:var(--gl);font-weight:800}
 .sess .stp{font-size:30px;font-weight:800}
 .pbar{height:16px;background:var(--line);border-radius:10px;overflow:hidden}
 .pbar i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--g2) 0 14px,#4DB85B 14px 28px);border-radius:10px;transition:width .4s}
-#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:.3s;z-index:60;pointer-events:none;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:.3s;z-index:60;pointer-events:none;width:max-content;max-width:90vw;text-align:center;border-radius:18px}
 #toast.on{opacity:1}
 .wz{display:flex;gap:6px;margin-bottom:14px}.wz i{flex:1;height:6px;border-radius:6px;background:var(--edge)}.wz i.on{background:var(--g2)}
 .right{text-align:right}.ctr{text-align:center}
@@ -230,7 +232,7 @@ table.t tr.cur td{background:var(--gl);font-weight:800}
 
 <script>
 /* =====================================================================
-   JomGerak — Preskripsi Aktiviti Fizikal (T2T Diabetes Kedah)
+   JomGerak — Preskripsi Aktiviti Fizikal (Unit NCD JKN Kedah)
    Unit NCD, Jabatan Kesihatan Negeri Kedah
    Semua data disimpan dalam telefon pengguna (localStorage + IndexedDB).
    ===================================================================== */
@@ -239,7 +241,7 @@ const CONFIG = {
   emergency: '999',
   // Pautan video panduan. Gantikan dengan pautan video KKM/JKN sendiri. Jika kosong, butang membuka carian YouTube.
   videos: { walk:'', cycle:'', seatmarch:'', water:'', sitstand:'', wallpush:'', calf:'', kneeext:'', curl:'', bridge:'', onelegs:'', tandem:'', calfstr:'', hamstr:'' },
-  version: '1.5.1'
+  version: '1.6.0'
 };
 
 /* ---------- STATE ---------- */
@@ -602,7 +604,8 @@ let WZ = { step:0, p:{} };
 function renderWizard(){
   const p = WZ.p, s = WZ.step, N = 5;
   const dots = `<div class="wz">${Array.from({length:N},(_,i)=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
-  const ck = (k,bm,en) => `<label class="chk"><input type="checkbox" ${p[k]?'checked':''} onchange="WZ.p.${k}=this.checked"><div>${L(bm,en)}</div></label>`;
+  const ck = (k,bm,en,g) => `<label class="chk"><input type="checkbox" class="wz-${g||'x'}" ${p[k]?'checked':''} onchange="wzTick('${k}',this,'${g||''}')"><div>${L(bm,en)}</div></label>`;
+  const none = (k,bm,en,g) => `<label class="chk none"><input type="checkbox" id="wz-${k}" ${p[k]?'checked':''} onchange="wzNone('${k}',this,'${g}')"><div><b>${L(bm,en)}</b></div></label>`;
   const nav = (next, nextTxt) => `<div style="display:flex;gap:10px;margin-top:18px">${S._bak && s===1?`<button class="btn soft" onclick="wzCancel()">${L('Batal','Cancel')}</button>`:`<button class="btn soft" onclick="wzBack()">${L('Kembali','Back')}</button>`}<button class="btn" style="flex:1" onclick="${next}">${nextTxt||L('Seterusnya','Next')}</button></div>`;
   let h = '';
   if (s===0){
@@ -633,22 +636,24 @@ function renderWizard(){
       ${nav('wzNext()')}</div>`;
   } else if (s===3){
     h = `<div class="card">${dots}<h2>${L('Ubat & keadaan kesihatan','Medicines & conditions')}</h2><p class="mut">${L('Tandakan yang berkaitan.','Tick all that apply.')}</p>
-      ${ck('insulin','Menggunakan insulin','Using insulin')}${ck('su','Mengambil gliclazide / sulfonylurea','Taking gliclazide / sulfonylurea')}
-      ${ck('cvd','Penyakit jantung / pernah strok','Heart disease / previous stroke')}${ck('hf','Kegagalan jantung','Heart failure')}
-      ${ck('ckd','Penyakit buah pinggang','Kidney disease')}${ck('retino','Retinopati diabetes (masalah mata)','Diabetic retinopathy (eye problem)')}
-      ${ck('neuro','Kebas / kurang rasa di kaki','Numbness / loss of feeling in feet')}${ck('ulcer','Luka / ulser di kaki sekarang','Current foot wound / ulcer')}
-      ${ck('joint','Sakit lutut / sendi','Knee / joint pain')}${ck('fall','Pernah jatuh / kurang imbangan','Previous falls / poor balance')}
-      ${ck('bpHigh','Tekanan darah tinggi belum terkawal','Uncontrolled high blood pressure')}
+      ${none('noCond','Tiada sebarang penyakit / ubat di bawah','None of the conditions / medicines below','c')}
+      ${ck('insulin','Menggunakan insulin','Using insulin','c')}${ck('su','Mengambil gliclazide / sulfonylurea','Taking gliclazide / sulfonylurea','c')}
+      ${ck('cvd','Penyakit jantung / pernah strok','Heart disease / previous stroke','c')}${ck('hf','Kegagalan jantung','Heart failure','c')}
+      ${ck('ckd','Penyakit buah pinggang','Kidney disease','c')}${ck('retino','Retinopati diabetes (masalah mata)','Diabetic retinopathy (eye problem)','c')}
+      ${ck('neuro','Kebas / kurang rasa di kaki','Numbness / loss of feeling in feet','c')}${ck('ulcer','Luka / ulser di kaki sekarang','Current foot wound / ulcer','c')}
+      ${ck('joint','Sakit lutut / sendi','Knee / joint pain','c')}${ck('fall','Pernah jatuh / kurang imbangan','Previous falls / poor balance','c')}
+      ${ck('bpHigh','Tekanan darah tinggi belum terkawal','Uncontrolled high blood pressure','c')}
       ${nav('wzNext()')}</div>`;
   } else if (s===4){
     h = `<div class="card">${dots}<h2>${L('Semakan keselamatan','Safety check')}</h2><p class="mut">${L('Adakah mana-mana berikut berlaku kepada anda?','Do any of these apply to you?')}</p>
-      ${ck('rfChest','Sakit / sesak dada ketika aktiviti fizikal','Chest pain / tightness during physical activity')}
-      ${ck('rfFaint','Pernah pitam atau pening teruk','Have fainted or had severe dizziness')}
-      ${ck('rfBP','Bacaan tekanan darah terkini ≥180/110','Latest BP reading ≥180/110')}
-      ${ck('rfEye','Pendarahan mata / laser mata dalam 3 bulan lepas','Eye bleeding / eye laser in the last 3 months')}
-      ${ck('rfHeart','Serangan jantung, strok atau pembedahan jantung dalam 3 bulan lepas','Heart attack, stroke or heart surgery in the last 3 months')}
-      ${p.hf?ck('rfHFsym','Sesak nafas atau bengkak kaki semakin teruk','Breathlessness or leg swelling getting worse'):''}
-      <div class="tip"><span class="e">ℹ️</span>${L('Jika ada yang ditanda, pelan ringan sahaja diberi sehingga doktor/DE mengesahkan anda selamat.','If any are ticked, a light-only plan is given until a doctor/DE confirms it is safe.')}</div>
+      ${none('noRf','Tidak berkenaan / tidak pernah berlaku','Not applicable / never happened','r')}
+      ${ck('rfChest','Sakit / sesak dada ketika aktiviti fizikal','Chest pain / tightness during physical activity','r')}
+      ${ck('rfFaint','Pernah pitam atau pening teruk','Have fainted or had severe dizziness','r')}
+      ${ck('rfBP','Bacaan tekanan darah terkini ≥180/110','Latest BP reading ≥180/110','r')}
+      ${ck('rfEye','Pendarahan mata / laser mata dalam 3 bulan lepas','Eye bleeding / eye laser in the last 3 months','r')}
+      ${ck('rfHeart','Serangan jantung, strok atau pembedahan jantung dalam 3 bulan lepas','Heart attack, stroke or heart surgery in the last 3 months','r')}
+      ${p.hf?ck('rfHFsym','Sesak nafas atau bengkak kaki semakin teruk','Breathlessness or leg swelling getting worse','r'):''}
+      <div class="tip"><span class="e">ℹ️</span><div>${L('Jika ada yang ditanda, pelan ringan sahaja diberi sehingga doktor/DE mengesahkan anda selamat.','If any are ticked, a light-only plan is given until a doctor/DE confirms it is safe.')}</div></div>
       ${nav('wzFinish()', L('Jana pelan saya','Generate my plan'))}</div>`;
   }
   $('#app').innerHTML = `<div class="scene" style="height:calc(150px + env(safe-area-inset-top))">${sceneSVG()}<div class="txt"><div class="k">${greet()}</div><div class="n">JomGerak</div></div></div><main style="margin-top:-30px;position:relative">${h}</main>`;
@@ -664,9 +669,15 @@ function wzCollect(){
   if (WZ.step===2){ const m=v('w_min'); if (m!=='' && m!==undefined) p.curMin=+m; p.curMin ??= 0; const st=v('w_steps'); p.curSteps = st? +st : null; }
   return null;
 }
-function wzNext(){ const e = wzCollect(); if (e) return toast(e); WZ.step++; renderWizard(); window.scrollTo(0,0); }
+const WZG = {c:['insulin','su','cvd','hf','ckd','retino','neuro','ulcer','joint','fall','bpHigh'], r:['rfChest','rfFaint','rfBP','rfEye','rfHeart','rfHFsym']}, WZN = {c:'noCond', r:'noRf'};
+function wzTick(k, el, g){ WZ.p[k] = el.checked; if (g && el.checked){ WZ.p[WZN[g]] = false; const n = $('#wz-'+WZN[g]); if (n) n.checked = false; } }
+function wzNone(k, el, g){ WZ.p[k] = el.checked; if (el.checked){ WZG[g].forEach(x=>WZ.p[x]=false); document.querySelectorAll('input.wz-'+g).forEach(c=>c.checked=false); } }
+const wzAnswered = g => WZ.p[WZN[g]] || WZG[g].some(x=>WZ.p[x]);
+function wzNext(){ const e = wzCollect(); if (e) return toast(e);
+  if (WZ.step===3 && !wzAnswered('c')) return toast(L('Tandakan sekurang-kurangnya satu, atau pilih "Tiada"','Tick at least one, or choose "None"')); WZ.step++; renderWizard(); window.scrollTo(0,0); }
 function wzBack(){ wzCollect(); WZ.step--; renderWizard(); }
 function wzFinish(){
+  if (!wzAnswered('r')) return toast(L('Tandakan sekurang-kurangnya satu, atau pilih "Tidak berkenaan"','Tick at least one, or choose "Not applicable"'));
   const p = WZ.p, editing = !!S._bak;
   p.start = editing && !WZ.restart ? S._bak.start : today();
   S.profile = p; delete S._bak;
@@ -738,8 +749,8 @@ function vHome(){
   h += `<h3 class="sec">${L('Misi hari ini','Today\'s missions')} <small>${left?L(`${left} lagi`,`${left} left`):L('Semua selesai 🎉','All done 🎉')}</small></h3>
    <div class="mis">${ms.map(q=>`<button class="mc" onclick="${q.fn}"><div class="ck ${q.done?'on':''}">${q.done?'✓':''}</div><div class="pic">${figSVG(EXM[q.id], false)}</div><div class="t">${q.t}</div><div class="s">${q.s}</div></button>`).join('')}</div>`;
   if (acts.length && acts[0].k==='bad') h += actCard(acts[0]);
-  if (P.A.f.hypo) h += `<div class="tip"><span class="e">🍬</span>${L(`Anda guna ${p.insulin?'insulin':'gliclazide'} — bawa gula-gula & semak glukosa sebelum bersenam.`,`You use ${p.insulin?'insulin':'gliclazide'} — carry sweets & check glucose before exercise.`)}</div>`;
-  if (P.A.f.neuro || P.A.f.ulcer) h += `<div class="tip" style="background:var(--terl);color:#8A3A25"><span class="e">🦶</span>${L('Periksa kaki setiap hari. Pakai kasut dan stokin yang sesuai.','Check your feet daily. Wear suitable shoes and socks.')}</div>`;
+  if (P.A.f.hypo) h += `<div class="tip"><span class="e">🍬</span><div>${L(`Anda guna ${p.insulin?'insulin':'gliclazide'} — bawa gula-gula & semak glukosa sebelum bersenam.`,`You use ${p.insulin?'insulin':'gliclazide'} — carry sweets & check glucose before exercise.`)}</div></div>`;
+  if (P.A.f.neuro || P.A.f.ulcer) h += `<div class="tip" style="background:var(--terl);color:#8A3A25"><span class="e">🦶</span><div>${L('Periksa kaki setiap hari. Pakai kasut dan stokin yang sesuai.','Check your feet daily. Wear suitable shoes and socks.')}</div></div>`;
   h += `<div class="grid2" style="margin-top:12px"><button class="btn soft" onclick="stepSheet()">👣 ${L('Langkah hari ini','Today\'s steps')}</button><button class="btn soft" onclick="logSheet()">✍️ ${L('Rekod manual','Manual log')}</button></div>`;
   h += `<p class="mut ctr" style="margin-top:16px">${L('Berhenti jika sakit dada, sesak nafas teruk atau pening. Kecemasan:','Stop if chest pain, severe breathlessness or dizziness. Emergency:')} <b>${CONFIG.emergency}</b></p></main>`;
   return h;
@@ -1295,7 +1306,7 @@ function vSet(){
    <div class="card"><h2>💾 ${L('Sandaran data','Data backup')}</h2><p class="mut" style="margin-top:-4px">${L('Data hanya ada dalam telefon ini. Simpan sandaran secara berkala supaya tidak hilang jika tukar telefon.','Data exists only on this phone. Save a backup regularly so it is not lost if you change phones.')}${S.lastBackup?' '+L('Sandaran terakhir','Last backup')+': '+fdate(S.lastBackup)+'.':''}</p>
     <div class="grid2"><button class="btn soft" onclick="exportData()">⬇️ ${L('Simpan','Save')}</button><button class="btn soft" onclick="importData()">⬆️ ${L('Pulihkan','Restore')}</button></div>
     <button class="btn ter blk" style="margin-top:12px" onclick="resetAll()">🗑️ ${L('Padam semua data','Delete all data')}</button></div>
-   <div class="card"><h2>${L('Tentang','About')}</h2><p class="mut" style="text-align:justify;margin:0">${L('JomGerak ialah alat bantu preskripsi aktiviti fizikal bagi pesakit diabetes di bawah inisiatif Treat-to-Target (T2T), Unit NCD Jabatan Kesihatan Negeri Kedah. Cadangan berdasarkan garis panduan umum aktiviti fizikal bagi diabetes jenis 2 dan tidak menggantikan penilaian serta nasihat pegawai perubatan.','JomGerak is a physical activity prescription support tool for diabetes patients under the Treat-to-Target (T2T) initiative, NCD Unit, Kedah State Health Department. Recommendations follow general physical activity guidance for type 2 diabetes and do not replace clinical assessment and advice.')}</p><p class="mut">v${CONFIG.version}</p></div></main>`;
+   <div class="card"><h2>${L('Tentang','About')}</h2><p class="mut" style="text-align:justify;margin:0">${L('JomGerak dibangunkan oleh Unit NCD, Jabatan Kesihatan Negeri Kedah untuk menyokong pesakit yang mengalami masalah obesiti menjalankan aktiviti fizikal secara lebih bersistematik, terancang dan selamat. Setiap pelan disesuaikan dengan profil kesihatan pesakit, ditingkatkan secara berperingkat, dan boleh disemak serta diubah suai oleh doktor atau Diabetes Educator melalui Mod Klinik. App ini ialah alat bantu dan tidak menggantikan penilaian serta nasihat pegawai perubatan.','JomGerak was developed by the NCD Unit, Kedah State Health Department, to support patients living with obesity to be physically active in a more systematic, planned and safe way. Each plan is tailored to the patient\'s health profile, increased step by step, and can be reviewed and adjusted by a doctor or Diabetes Educator through Clinic Mode. This app is a support tool and does not replace clinical assessment and advice.')}</p><p class="mut">v${CONFIG.version}</p></div></main>`;
 }
 function clinicOpen(){
   if (!S.pin){ sheet(`<h2>${L('Tetapkan PIN klinik','Set clinic PIN')}</h2><p class="mut">${L('PIN 4–6 digit untuk MO/DE sahaja. Jangan kongsi dengan pesakit.','4–6 digit PIN for MO/DE only. Do not share with the patient.')}</p><input type="password" inputmode="numeric" id="pin1" placeholder="PIN"><input type="password" inputmode="numeric" id="pin2" placeholder="${L('Ulang PIN','Repeat PIN')}" style="margin-top:8px"><button class="btn blk" style="margin-top:14px" onclick="setPin()">${L('Simpan PIN','Save PIN')}</button>`); return; }
