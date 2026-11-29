@@ -239,7 +239,7 @@ const CONFIG = {
   emergency: '999',
   // Pautan video panduan. Gantikan dengan pautan video KKM/JKN sendiri. Jika kosong, butang membuka carian YouTube.
   videos: { walk:'', cycle:'', seatmarch:'', water:'', sitstand:'', wallpush:'', calf:'', kneeext:'', curl:'', bridge:'', onelegs:'', tandem:'', calfstr:'', hamstr:'' },
-  version: '1.5.0'
+  version: '1.5.1'
 };
 
 /* ---------- STATE ---------- */
@@ -1362,7 +1362,7 @@ function splash(){
    <div class="ft">${L('Unit NCD · Jabatan Kesihatan Negeri Kedah','NCD Unit · Kedah State Health Department')}</div>`;
   document.body.appendChild(d);
   let done = false; const close = () => { if (done) return; done = true; d.classList.add('out'); setTimeout(()=>{ d.remove(); afterSplash(); }, 500); };
-  d.onclick = close; setTimeout(close, 2300);
+  d.onclick = close; setTimeout(close, 4000);
 }
 function afterSplash(){
   if (SESS) return sessUI();
